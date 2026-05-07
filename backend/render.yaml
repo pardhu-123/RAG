@@ -1,0 +1,71 @@
+services:
+  # ── Django Web Server ──────────────────────────────────────────────
+  - type: web
+    name: rag-qa-backend
+    env: python
+    region: singapore    # closest free region to India
+    plan: free
+    buildCommand: >
+      pip install -r requirements.txt &&
+      python manage.py migrate --settings=config.settings.prod &&
+      python manage.py collectstatic --noinput --settings=config.settings.prod
+    startCommand: >
+      daphne -b 0.0.0.0 -p $PORT config.asgi:application
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+      - key: DATABASE_URL
+        sync: false   # paste Neon URL in Render dashboard
+      - key: REDIS_URL
+        sync: false   # paste Upstash URL in Render dashboard
+      - key: QDRANT_URL
+        sync: false   # paste Qdrant Cloud URL
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: FRONTEND_URL
+        sync: false   # your Vercel URL
+
+  # ── Celery Worker ─────────────────────────────────────────────────
+  - type: worker
+    name: rag-qa-worker
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: >
+      celery -A config worker --loglevel=info --concurrency=1
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
